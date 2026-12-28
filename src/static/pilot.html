@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dingword Corpus — Non-MIT Pilot Review</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    nav a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-left: 14px;
+      font-size: 13px;
+    }
+    nav a:hover { text-decoration: underline; }
+    main { padding: 18px 20px 60px; max-width: 1100px; margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hunt-label { color: var(--muted); font-size: 12px; }
+    .title { font-size: 16px; font-weight: 600; margin-top: 2px; }
+    .links a {
+      display: inline-block;
+      margin-right: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .links a:hover { text-decoration: underline; }
+    .summary {
+      margin: 10px 0;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .terms {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .tag {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tag-new {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.6);
+      color: #86efac;
+      font-weight: 600;
+    }
+    .tag-excluded {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .tag-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+    }
+    .vet-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    button, input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    button { cursor: pointer; }
+    button.active-good { border-color: var(--green); background: rgba(34, 197, 94, 0.2); color: #86efac; font-weight: 600; }
+    button.active-adj { border-color: var(--amber); background: rgba(245, 158, 11, 0.2); color: #fcd34d; font-weight: 600; }
+    button.active-off { border-color: var(--rose); background: rgba(244, 63, 94, 0.2); color: #fda4af; font-weight: 600; }
+    input.notes { flex: 1; min-width: 240px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f766e;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Non-MIT Puzzle AI Description Pilot (≤ 2025)</h1>
+      <div class="hunt-label">
+        AI descriptions were written from the puzzle page only (without viewing solutions).
+        &nbsp;·&nbsp; <span class="tag tag-new" style="padding:1px 7px; font-size:11px;">NEW</span> = not in corpus yet
+        &nbsp;·&nbsp; <span class="tag" style="padding:1px 7px; font-size:11px;">blue</span> = already in corpus
+        &nbsp;·&nbsp; <span class="tag tag-excluded" style="padding:1px 7px; font-size:11px;">EXCLUDED</span> = in exclusion bucket
+      </div>
+    </div>
+    <nav>
+      <a href="/">← Taxonomy Review</a>
+      <a href="/pilot"><strong>Non-MIT Pilot</strong></a>
+    </nav>
+  </header>
+
+  <main id="list"></main>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let items = [];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 2500);
+    }
+
+    async function saveVet(puzzleId, vetStatus, vetNotes) {
+      const res = await fetch('/api/pilot/vet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ puzzle_id: puzzleId, vet_status: vetStatus, vet_notes: vetNotes }),
+      });
+      if (res.ok) {
+        const item = items.find(x => x.puzzle_id === puzzleId);
+        if (item) {
+          item.vet_status = vetStatus;
+          item.vet_notes = vetNotes;
+        }
+        render();
+        showToast('Saved');
+      }
+    }
+
+    function render() {
+      const root = document.getElementById('list');
+      root.innerHTML = '';
+      for (const item of items) {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        top.innerHTML = `
+          <div>
+            <div class="hunt-label"></div>
+            <div class="title"></div>
+          </div>
+          <div class="links">
+            <a target="_blank" rel="noopener">[Puzzle]</a>
+            <a target="_blank" rel="noopener">[Solution]</a>
+          </div>
+        `;
+        top.querySelector('.hunt-label').textContent = `${item.hunt_name} (${item.hunt_year})`;
+        top.querySelector('.title').textContent = item.puzzle_title;
+        const [aPuz, aSol] = top.querySelectorAll('.links a');
+        aPuz.href = item.source_url;
+        aSol.href = item.solution_url;
+        card.appendChild(top);
+
+        const sum = document.createElement('div');
+        sum.className = 'summary';
+        sum.textContent = item.summary_text;
+        card.appendChild(sum);
+
+        const terms = document.createElement('div');
+        terms.className = 'terms';
+        const termEntries = item.term_statuses || (item.extracted_terms || []).map(t => ({ term: t, kind: 'existing', info: '' }));
+        for (const entry of termEntries) {
+          const span = document.createElement('span');
+          span.className = 'tag' + (entry.kind === 'new' ? ' tag-new' : entry.kind === 'excluded' ? ' tag-excluded' : '');
+          span.title = entry.info || '';
+          const txt = document.createElement('span');
+          txt.textContent = entry.term;
+          span.appendChild(txt);
+          if (entry.kind === 'new') {
+            const b = document.createElement('span');
+            b.className = 'tag-badge';
+            b.textContent = 'NEW';
+            span.appendChild(b);
+          } else if (entry.kind === 'excluded') {
+            const b = document.createElement('span');
+            b.className = 'tag-badge';
+            b.textContent = entry.info;
+            span.appendChild(b);
+          }
+          terms.appendChild(span);
+        }
+        card.appendChild(terms);
+
+        const vet = document.createElement('div');
+        vet.className = 'vet-row';
+        const btnGood = document.createElement('button');
+        btnGood.textContent = 'Looks Good';
+        if (item.vet_status === 'looks_good') btnGood.className = 'active-good';
+
+        const btnAdj = document.createElement('button');
+        btnAdj.textContent = 'Needs Adjustment';
+        if (item.vet_status === 'needs_adjustment') btnAdj.className = 'active-adj';
+
+        const btnOff = document.createElement('button');
+        btnOff.textContent = 'Off';
+        if (item.vet_status === 'off') btnOff.className = 'active-off';
+
+        const notes = document.createElement('input');
+        notes.className = 'notes';
+        notes.placeholder = 'Optional vetting notes...';
+        notes.value = item.vet_notes || '';
+
+        btnGood.onclick = () => saveVet(item.puzzle_id, 'looks_good', notes.value);
+        btnAdj.onclick = () => saveVet(item.puzzle_id, 'needs_adjustment', notes.value);
+        btnOff.onclick = () => saveVet(item.puzzle_id, 'off', notes.value);
+        notes.onchange = () => saveVet(item.puzzle_id, item.vet_status || 'unreviewed', notes.value);
+
+        vet.appendChild(btnGood);
+        vet.appendChild(btnAdj);
+        vet.appendChild(btnOff);
+        vet.appendChild(notes);
+        card.appendChild(vet);
+
+        root.appendChild(card);
+      }
+    }
+
+    fetch('/api/pilot').then(r => r.json()).then(data => {
+      items = data.items || [];
+      render();
+    });
+  </script>
+</body>
+</html>

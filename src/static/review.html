@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dingword Corpus — Taxonomy Review UI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .pill.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+    }
+    input, select, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    input:focus, select:focus {
+      outline: 1px solid var(--accent);
+      border-color: var(--accent);
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      background: var(--panel-2);
+    }
+    .btn-primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+    .btn-noise { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .btn-base { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+    .btn-inc { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .dirty-badge {
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .bulk-bar {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .bulk-bar.visible { display: flex; }
+    main {
+      padding: 16px 20px 60px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:hover td {
+      background: rgba(30, 41, 59, 0.55);
+    }
+    .term-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .term-sub {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-included { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .badge-structural_noise { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .badge-baseline_primitive { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .badge-unobservable_at_release { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; }
+    .badge-non_interest_attributes { background: rgba(20, 184, 166, 0.16); color: #5eead4; }
+    .badge-blocklist { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .btn-unobs { border-color: rgba(168, 85, 247, 0.5); color: #d8b4fe; }
+    .btn-nonint { border-color: rgba(20, 184, 166, 0.5); color: #5eead4; }
+    .btn-block { border-color: rgba(148, 163, 184, 0.5); color: #cbd5e1; }
+    .path-input { width: 250px; }
+    .alias-input { width: 180px; }
+    .pagination {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f766e;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 50;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: min(860px, 100%);
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+    }
+    .cat-row {
+      display: grid;
+      grid-template-columns: 1fr 80px auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .examples-row td {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 10px 16px 14px 44px;
+    }
+    .examples-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .example-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .example-item a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .example-item a:hover {
+      text-decoration: underline;
+    }
+    .btn-ex {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      font-size: 11px;
+      padding: 2px 8px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Dingword Corpus — Taxonomy Review UI</h1>
+        <div style="margin-top:4px; font-size:12px;">
+          <a href="/pilot" style="color:var(--accent); text-decoration:none;">Non-MIT Pilot Review →</a>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="dirtyIndicator" class="dirty-badge" style="display:none;">Unsaved changes</span>
+        <button id="manageCatsBtn">Edit Categories</button>
+        <button id="saveBtn" class="btn-primary">Save &amp; Rebuild Corpus</button>
+      </div>
+    </div>
+
+    <div class="pills" id="statusPills"></div>
+
+    <div class="controls">
+      <input id="searchInput" type="search" placeholder="Search terms, aliases, categories..." style="min-width:260px;" />
+      <label style="color:var(--muted); font-size:12px;">
+        Min hunts:
+        <select id="minHuntsSelect">
+          <option value="1" selected>All (1+)</option>
+          <option value="2">2+ hunts</option>
+          <option value="3">3+ hunts</option>
+          <option value="5">5+ hunts</option>
+          <option value="10">10+ hunts</option>
+        </select>
+      </label>
+      <label style="color:var(--muted); font-size:12px;">
+        Sort:
+        <select id="sortSelect">
+          <option value="hunts_desc" selected>Hunts ↓</option>
+          <option value="puzzles_desc">Puzzles ↓</option>
+          <option value="alpha_asc">A → Z</option>
+          <option value="status_asc">Status (then Hunts ↓)</option>
+          <option value="path_asc">Category Path (then Hunts ↓)</option>
+          <option value="status_path_asc">Status + Category Path (then Hunts ↓)</option>
+        </select>
+      </label>
+      <button id="refreshViewBtn" title="Re-apply current filter and sort order">Refresh View</button>
+      <span id="matchCount" style="color:var(--muted); font-size:12px;"></span>
+    </div>
+
+    <div id="bulkBar" class="bulk-bar">
+      <strong id="selectedCount">0 selected</strong>
+      <button class="btn-noise" onclick="bulkSetStatus('structural_noise')">Move to Structural Noise</button>
+      <button class="btn-base" onclick="bulkSetStatus('baseline_primitive')">Move to Baseline Primitive</button>
+      <button class="btn-unobs" onclick="bulkSetStatus('unobservable_at_release')">Move to Unobservable</button>
+      <button class="btn-nonint" onclick="bulkSetStatus('non_interest_attributes')">Move to Non-Interest</button>
+      <button class="btn-block" onclick="bulkSetStatus('blocklist')">Move to Blocklist</button>
+      <button class="btn-inc" onclick="bulkSetStatus('included')">Restore to Included</button>
+      <input id="bulkPathInput" list="pathOptions" placeholder="Category path (e.g. Arts > Music)" style="width:230px;" />
+      <button onclick="bulkSetPath()">Apply Path</button>
+      <button onclick="clearSelection()">Clear</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="pagination">
+      <div>
+        <button id="prevPageTop">← Prev</button>
+        <span id="pageInfoTop" style="margin:0 8px;"></span>
+        <button id="nextPageTop">Next →</button>
+      </div>
+      <div>
+        <label style="cursor:pointer;"><input type="checkbox" id="selectPageCheckbox" /> Select all on page</label>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:32px;"></th>
+          <th>Term</th>
+          <th>Stats</th>
+          <th>Status</th>
+          <th>Category Path (<code>A &gt; B</code>)</th>
+          <th>Aliases (comma-separated)</th>
+          <th>Quick Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+    <div class="pagination">
+      <div>
+        <button id="prevPageBottom">← Prev</button>
+        <span id="pageInfoBottom" style="margin:0 8px;"></span>
+        <button id="nextPageBottom">Next →</button>
+      </div>
+    </div>
+  </main>
+
+  <datalist id="pathOptions"></datalist>
+  <div id="toast" class="toast"></div>
+
+  <div id="catModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <strong>Manage Categories</strong>
+        <button onclick="closeCatModal()">Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+          <input id="newCatInput" placeholder="New category path (e.g. Arts > Theater)" style="flex:1; min-width:240px;" />
+          <button class="btn-primary" onclick="addCategory()">Add Category</button>
+        </div>
+        <div id="catList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 100;
+    let state = null;
+    let statusFilter = 'all';
+    let currentPage = 1;
+    let dirty = false;
+    let frozenRows = null;
+    const selectedNorms = new Set();
+    const customPaths = new Set();
+    const expandedNorms = new Set();
+    const examplesCache = new Map();
+
+    function normTerm(s) {
+      return (s || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/^["“”']+|["“”']+$/g, '');
+    }
+
+    function markDirty() {
+      dirty = true;
+      document.getElementById('dirtyIndicator').style.display = 'inline';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function removeFromList(arr, norm) {
+      const idx = arr.findIndex(x => normTerm(x) === norm);
+      if (idx !== -1) arr.splice(idx, 1);
+    }
+
+    function setTermStatus(norm, newStatus) {
+      const tax = state.taxonomy;
+      tax.structural_noise = tax.structural_noise || [];
+      tax.baseline_primitives = tax.baseline_primitives || [];
+      tax.unobservable_at_release = tax.unobservable_at_release || [];
+      tax.non_interest_attributes = tax.non_interest_attributes || [];
+      tax.blocklist = tax.blocklist || [];
+
+      removeFromList(tax.structural_noise, norm);
+      removeFromList(tax.baseline_primitives, norm);
+      removeFromList(tax.unobservable_at_release, norm);
+      removeFromList(tax.non_interest_attributes, norm);
+      removeFromList(tax.blocklist, norm);
+
+      if (newStatus === 'structural_noise') tax.structural_noise.push(norm);
+      else if (newStatus === 'baseline_primitive') tax.baseline_primitives.push(norm);
+      else if (newStatus === 'unobservable_at_release') tax.unobservable_at_release.push(norm);
+      else if (newStatus === 'non_interest_attributes') tax.non_interest_attributes.push(norm);
+      else if (newStatus === 'blocklist') tax.blocklist.push(norm);
+
+      for (const row of state.candidates) {
+        if (row.normalized === norm) row.status = newStatus;
+      }
+      markDirty();
+      render();
+    }
+
+    function rowKey(row) {
+      return `${row.normalized}||${row.category_path || 'Uncategorized'}`;
+    }
+
+    function isMultiPathNorm(norm) {
+      const tax = state.taxonomy;
+      const cur = (tax.keyword_to_path || {})[norm];
+      if (Array.isArray(cur) && cur.length > 0 && Array.isArray(cur[0])) return true;
+      for (const k of Object.keys(tax.scoped_aliases || {})) {
+        if (normTerm(k) === norm) return true;
+      }
+      return false;
+    }
+
+    function setTermPath(rowOrNorm, pathStr) {
+      const row = typeof rowOrNorm === 'string'
+        ? state.candidates.find(c => c.normalized === rowOrNorm)
+        : rowOrNorm;
+      const norm = typeof rowOrNorm === 'string' ? rowOrNorm : row.normalized;
+      const oldPathStr = row ? (row.category_path || 'Uncategorized') : 'Uncategorized';
+
+      const parts = pathStr.split('>').map(s => s.trim()).filter(Boolean);
+      const isUncat = parts.length === 0 || (parts.length === 1 && parts[0].toLowerCase() === 'uncategorized');
+      const newPathStr = isUncat ? 'Uncategorized' : parts.join(' > ');
+
+      const tax = state.taxonomy;
+      tax.keyword_to_path = tax.keyword_to_path || {};
+      const cur = tax.keyword_to_path[norm];
+
+      if (Array.isArray(cur) && cur.length > 0 && Array.isArray(cur[0])) {
+        let updated = cur.filter(p => Array.isArray(p) && p.join(' > ') !== oldPathStr);
+        if (!isUncat && !updated.some(p => p.join(' > ') === newPathStr)) {
+          updated.push(parts);
+        }
+        if (updated.length === 0) delete tax.keyword_to_path[norm];
+        else if (updated.length === 1) tax.keyword_to_path[norm] = updated[0];
+        else tax.keyword_to_path[norm] = updated;
+      } else {
+        if (isUncat) delete tax.keyword_to_path[norm];
+        else tax.keyword_to_path[norm] = parts;
+      }
+
+      // Move scoped_aliases entry if present
+      for (const [tKey, pMap] of Object.entries(tax.scoped_aliases || {})) {
+        if (normTerm(tKey) === norm && pMap && Object.prototype.hasOwnProperty.call(pMap, oldPathStr)) {
+          const val = pMap[oldPathStr];
+          delete pMap[oldPathStr];
+          if (!isUncat) pMap[newPathStr] = val;
+        }
+      }
+
+      if (row) {
+        if (selectedNorms.has(rowKey(row))) {
+          selectedNorms.delete(rowKey(row));
+          row.category_path = newPathStr;
+          selectedNorms.add(rowKey(row));
+        } else {
+          row.category_path = newPathStr;
+        }
+      }
+      markDirty();
+      refreshDatalist();
+    }
+
+    function applyCanonicalRename(row, nextName) {
+      const newTerm = (nextName || '').trim();
+      const newNorm = normTerm(newTerm);
+      const oldNorm = row.normalized;
+      if (!newTerm || !newNorm || (newTerm === row.term && newNorm === oldNorm)) return;
+
+      const tax = state.taxonomy;
+      tax.alias_groups = tax.alias_groups || {};
+      tax.keyword_to_path = tax.keyword_to_path || {};
+
+      const collected = [];
+      const seen = new Set();
+      const addAlias = (a) => {
+        const s = (a || '').trim();
+        const n = normTerm(s);
+        if (s && n && n !== newNorm && !seen.has(n)) {
+          seen.add(n);
+          collected.push(s);
+        }
+      };
+
+      if (isMultiPathNorm(oldNorm)) {
+        tax.scoped_aliases = tax.scoped_aliases || {};
+        const oldKey = Object.keys(tax.scoped_aliases).find(k => normTerm(k) === oldNorm);
+        if (row.aliases) row.aliases.split(/[,;]/).forEach(addAlias);
+        if (oldNorm !== newNorm) addAlias(row.term);
+        if (oldKey) {
+          const pMap = tax.scoped_aliases[oldKey];
+          if (pMap && Object.prototype.hasOwnProperty.call(pMap, row.category_path)) {
+            if (collected.length > 0) pMap[row.category_path] = collected;
+            else delete pMap[row.category_path];
+          }
+        }
+      } else {
+        for (const [k, v] of Object.entries(tax.alias_groups)) {
+          const kn = normTerm(k);
+          if (kn === oldNorm || kn === newNorm) {
+            if (Array.isArray(v)) v.forEach(addAlias);
+            delete tax.alias_groups[k];
+          }
+        }
+        if (row.aliases) row.aliases.split(/[,;]/).forEach(addAlias);
+        if (oldNorm !== newNorm) addAlias(row.term);
+        if (collected.length > 0) {
+          tax.alias_groups[newTerm] = collected;
+        }
+      }
+
+      if (oldNorm !== newNorm && tax.keyword_to_path[oldNorm]) {
+        if (!tax.keyword_to_path[newNorm]) {
+          tax.keyword_to_path[newNorm] = tax.keyword_to_path[oldNorm];
+        }
+        delete tax.keyword_to_path[oldNorm];
+      }
+
+      for (const listKey of ['structural_noise', 'baseline_primitives', 'unobservable_at_release', 'non_interest_attributes', 'blocklist']) {
+        const arr = tax[listKey] || [];
+        const idx = arr.findIndex(x => normTerm(x) === oldNorm);
+        if (idx !== -1) arr[idx] = newNorm;
+      }
+
+      const oldKey = rowKey(row);
+      const wasSelected = selectedNorms.has(oldKey);
+      if (wasSelected) selectedNorms.delete(oldKey);
+      row.term = newTerm;
+      row.normalized = newNorm;
+      row.aliases = collected.join('; ');
+      if (wasSelected) selectedNorms.add(rowKey(row));
+      markDirty();
+      render();
+      showToast(`Renamed to "${newTerm}" (click Save & Rebuild Corpus to merge stats)`);
+    }
+
+    function renameCanonicalTerm(row) {
+      const next = prompt(`Rename canonical term "${row.term}" to:`, row.term);
+      if (next) applyCanonicalRename(row, next);
+    }
+
+    function setTermAliases(row, aliasStr) {
+      const norm = row.normalized;
+      const displayTerm = row.term;
+      const aliases = aliasStr.split(',').map(s => s.trim()).filter(Boolean);
+      const tax = state.taxonomy;
+
+      if (isMultiPathNorm(norm)) {
+        tax.scoped_aliases = tax.scoped_aliases || {};
+        let targetKey = Object.keys(tax.scoped_aliases).find(k => normTerm(k) === norm) || displayTerm;
+        tax.scoped_aliases[targetKey] = tax.scoped_aliases[targetKey] || {};
+        if (aliases.length > 0) {
+          tax.scoped_aliases[targetKey][row.category_path] = aliases;
+        } else {
+          delete tax.scoped_aliases[targetKey][row.category_path];
+        }
+        row.aliases = aliases.join('; ');
+        markDirty();
+        return;
+      }
+
+      tax.alias_groups = tax.alias_groups || {};
+      for (const k of Object.keys(tax.alias_groups)) {
+        if (normTerm(k) === norm) delete tax.alias_groups[k];
+      }
+      if (aliases.length > 0) {
+        tax.alias_groups[displayTerm] = aliases;
+      }
+      row.aliases = aliases.join('; ');
+      markDirty();
+    }
+
+    function bulkSetStatus(newStatus) {
+      for (const key of selectedNorms) {
+        const norm = key.split('||')[0];
+        setTermStatus(norm, newStatus);
+      }
+    }
+
+    function bulkSetPath() {
+      const val = document.getElementById('bulkPathInput').value.trim();
+      if (!val) return;
+      for (const key of selectedNorms) {
+        const [norm, catPath] = key.split('||');
+        const row = state.candidates.find(c => c.normalized === norm && c.category_path === catPath);
+        if (row) setTermPath(row, val);
+      }
+      render();
+    }
+
+    async function toggleExamples(row) {
+      const key = rowKey(row);
+      if (expandedNorms.has(key)) {
+        expandedNorms.delete(key);
+        render();
+        return;
+      }
+      expandedNorms.add(key);
+      if (!examplesCache.has(key)) {
+        examplesCache.set(key, null);
+        render();
+        try {
+          const url = `/api/examples?term=${encodeURIComponent(row.normalized)}&path=${encodeURIComponent(row.category_path || '')}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          examplesCache.set(key, data.examples || []);
+        } catch (err) {
+          examplesCache.set(key, []);
+        }
+      }
+      render();
+    }
+
+    function clearSelection() {
+      selectedNorms.clear();
+      render();
+    }
+
+    function getFilteredRows() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const minHunts = parseInt(document.getElementById('minHuntsSelect').value, 10) || 1;
+      const sortBy = document.getElementById('sortSelect').value;
+
+      let rows = state.candidates.filter(c => {
+        if (c.puzzle_hunt_count < minHunts) return false;
+        if (statusFilter === 'uncategorized') {
+          if (!(c.status === 'included' && c.category_path === 'Uncategorized')) return false;
+        } else if (statusFilter === 'categorized') {
+          if (!(c.status === 'included' && c.category_path !== 'Uncategorized')) return false;
+        } else if (statusFilter !== 'all') {
+          if (c.status !== statusFilter) return false;
+        }
+        if (q) {
+          const hay = `${c.term} ${c.normalized} ${c.category_path} ${c.aliases} ${c.sample_raw_tags}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const cmpPath = (a, b) => {
+        const ua = a.category_path === 'Uncategorized' ? 1 : 0;
+        const ub = b.category_path === 'Uncategorized' ? 1 : 0;
+        if (ua !== ub) return ua - ub;
+        return a.category_path.localeCompare(b.category_path);
+      };
+      const cmpHunts = (a, b) =>
+        b.puzzle_hunt_count - a.puzzle_hunt_count || b.puzzle_count - a.puzzle_count || a.term.localeCompare(b.term);
+
+      rows.sort((a, b) => {
+        if (sortBy === 'puzzles_desc') return b.puzzle_count - a.puzzle_count || b.puzzle_hunt_count - a.puzzle_hunt_count;
+        if (sortBy === 'alpha_asc') return a.term.localeCompare(b.term);
+        if (sortBy === 'status_asc') return a.status.localeCompare(b.status) || cmpHunts(a, b);
+        if (sortBy === 'path_asc') return cmpPath(a, b) || cmpHunts(a, b);
+        if (sortBy === 'status_path_asc') return a.status.localeCompare(b.status) || cmpPath(a, b) || cmpHunts(a, b);
+        return cmpHunts(a, b);
+      });
+
+      return rows;
+    }
+
+    function renderPills() {
+      const c = state.counts;
+      const defs = [
+        ['all', `All (${c.total})`],
+        ['uncategorized', `Uncategorized (${c.uncategorized})`],
+        ['categorized', `Categorized (${c.categorized})`],
+        ['included', `All Included (${c.included})`],
+        ['structural_noise', `Structural Noise (${c.structural_noise})`],
+        ['baseline_primitive', `Baseline Primitives (${c.baseline_primitive})`],
+        ['unobservable_at_release', `Unobservable (${c.unobservable_at_release || 0})`],
+        ['non_interest_attributes', `Non-Interest (${c.non_interest_attributes || 0})`],
+        ['blocklist', `Blocklist (${c.blocklist || 0})`],
+      ];
+      const container = document.getElementById('statusPills');
+      container.innerHTML = defs.map(([key, label]) =>
+        `<button class="pill ${statusFilter === key ? 'active' : ''}" onclick="setFilter('${key}')">${label}</button>`
+      ).join('');
+    }
+
+    function setFilter(key) {
+      statusFilter = key;
+      currentPage = 1;
+      refreshView();
+    }
+
+    function getAllPaths() {
+      const paths = new Set([...(state.paths || []), ...customPaths]);
+      for (const p of Object.values(state.taxonomy.keyword_to_path || {})) {
+        if (!Array.isArray(p) || !p.length) continue;
+        if (Array.isArray(p[0])) {
+          for (const sub of p) {
+            if (Array.isArray(sub) && sub.length) paths.add(sub.join(' > '));
+          }
+        } else {
+          paths.add(p.join(' > '));
+        }
+      }
+      return [...paths].sort();
+    }
+
+    function refreshDatalist() {
+      document.getElementById('pathOptions').innerHTML =
+        getAllPaths().map(p => `<option value="${p.replace(/"/g, '&quot;')}"></option>`).join('');
+    }
+
+    function openCatModal() {
+      renderCatModal();
+      document.getElementById('catModal').classList.add('open');
+    }
+
+    function closeCatModal() {
+      document.getElementById('catModal').classList.remove('open');
+    }
+
+    function addCategory() {
+      const input = document.getElementById('newCatInput');
+      const parts = input.value.split('>').map(s => s.trim()).filter(Boolean);
+      if (!parts.length) return;
+      const formatted = parts.join(' > ');
+      customPaths.add(formatted);
+      input.value = '';
+      refreshDatalist();
+      renderCatModal();
+      showToast(`Added category "${formatted}"`);
+    }
+
+    function renameCategory(oldPathStr, newPathStr) {
+      const parts = newPathStr.split('>').map(s => s.trim()).filter(Boolean);
+      if (!parts.length) return;
+      const formatted = parts.join(' > ');
+      if (formatted === oldPathStr) return;
+
+      const k2p = state.taxonomy.keyword_to_path || {};
+      for (const [k, v] of Object.entries(k2p)) {
+        if (!Array.isArray(v) || v.length === 0) continue;
+        if (Array.isArray(v[0])) {
+          k2p[k] = v.map(sub => (Array.isArray(sub) && sub.join(' > ') === oldPathStr ? parts : sub));
+        } else if (v.join(' > ') === oldPathStr) {
+          k2p[k] = parts;
+        }
+      }
+      for (const pMap of Object.values(state.taxonomy.scoped_aliases || {})) {
+        if (pMap && Object.prototype.hasOwnProperty.call(pMap, oldPathStr)) {
+          pMap[formatted] = pMap[oldPathStr];
+          delete pMap[oldPathStr];
+        }
+      }
+      for (const c of state.candidates) {
+        if (c.category_path === oldPathStr) c.category_path = formatted;
+      }
+      customPaths.delete(oldPathStr);
+      customPaths.add(formatted);
+      if (state.paths) {
+        state.paths = state.paths.filter(p => p !== oldPathStr);
+        if (!state.paths.includes(formatted)) state.paths.push(formatted);
+      }
+      markDirty();
+      refreshDatalist();
+      render();
+      renderCatModal();
+      showToast(`Renamed "${oldPathStr}" → "${formatted}"`);
+    }
+
+    function deleteAndMoveCategory(oldPathStr, targetPathStr) {
+      const parts = (targetPathStr || '').split('>').map(s => s.trim()).filter(Boolean);
+      const isUncat = parts.length === 0 || (parts.length === 1 && parts[0].toLowerCase() === 'uncategorized');
+      const targetFormatted = isUncat ? 'Uncategorized' : parts.join(' > ');
+
+      const k2p = state.taxonomy.keyword_to_path || {};
+      for (const [k, v] of Object.entries(k2p)) {
+        if (!Array.isArray(v) || v.length === 0) continue;
+        if (Array.isArray(v[0])) {
+          let updated = [];
+          for (const sub of v) {
+            if (Array.isArray(sub) && sub.join(' > ') === oldPathStr) {
+              if (!isUncat) updated.push(parts);
+            } else {
+              updated.push(sub);
+            }
+          }
+          if (updated.length === 0) delete k2p[k];
+          else if (updated.length === 1) k2p[k] = updated[0];
+          else k2p[k] = updated;
+        } else if (v.join(' > ') === oldPathStr) {
+          if (isUncat) delete k2p[k];
+          else k2p[k] = parts;
+        }
+      }
+      for (const pMap of Object.values(state.taxonomy.scoped_aliases || {})) {
+        if (pMap && Object.prototype.hasOwnProperty.call(pMap, oldPathStr)) {
+          const val = pMap[oldPathStr];
+          delete pMap[oldPathStr];
+          if (!isUncat) pMap[targetFormatted] = val;
+        }
+      }
+      for (const c of state.candidates) {
+        if (c.category_path === oldPathStr) c.category_path = targetFormatted;
+      }
+      customPaths.delete(oldPathStr);
+      if (state.paths) state.paths = state.paths.filter(p => p !== oldPathStr);
+      markDirty();
+      refreshDatalist();
+      render();
+      renderCatModal();
+      showToast(`Deleted "${oldPathStr}" → moved terms to "${targetFormatted}"`);
+    }
+
+    function renderCatModal() {
+      const counts = {};
+      for (const p of getAllPaths()) counts[p] = 0;
+      for (const c of state.candidates) {
+        if (c.category_path && c.category_path !== 'Uncategorized') {
+          counts[c.category_path] = (counts[c.category_path] || 0) + 1;
+        }
+      }
+      const paths = Object.keys(counts).sort();
+      const list = document.getElementById('catList');
+      list.innerHTML = '';
+      for (const p of paths) {
+        const row = document.createElement('div');
+        row.className = 'cat-row';
+
+        const nameInput = document.createElement('input');
+        nameInput.value = p;
+        nameInput.style.width = '100%';
+
+        const countSpan = document.createElement('span');
+        countSpan.style.color = 'var(--muted)';
+        countSpan.style.fontSize = '12px';
+        countSpan.textContent = `${counts[p]} terms`;
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+
+        const renameBtn = document.createElement('button');
+        renameBtn.textContent = 'Rename';
+        renameBtn.onclick = () => renameCategory(p, nameInput.value);
+
+        const moveInput = document.createElement('input');
+        moveInput.setAttribute('list', 'pathOptions');
+        moveInput.placeholder = 'Move to... (blank = Uncategorized)';
+        moveInput.style.width = '210px';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-noise';
+        delBtn.textContent = 'Delete & Move';
+        delBtn.onclick = () => deleteAndMoveCategory(p, moveInput.value);
+
+        actions.appendChild(renameBtn);
+        actions.appendChild(moveInput);
+        actions.appendChild(delBtn);
+
+        row.appendChild(nameInput);
+        row.appendChild(countSpan);
+        row.appendChild(actions);
+        list.appendChild(row);
+      }
+    }
+
+    function refreshView() {
+      if (!state) return;
+      frozenRows = getFilteredRows();
+      render();
+    }
+
+    function render() {
+      if (!state) return;
+      renderPills();
+
+      if (frozenRows === null) {
+        frozenRows = getFilteredRows();
+      }
+      const rows = frozenRows;
+      const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageRows = rows.slice(start, start + PAGE_SIZE);
+
+      document.getElementById('matchCount').textContent = `Showing ${rows.length} terms`;
+      const pageText = `Page ${currentPage} of ${totalPages}`;
+      document.getElementById('pageInfoTop').textContent = pageText;
+      document.getElementById('pageInfoBottom').textContent = pageText;
+
+      const bulkBar = document.getElementById('bulkBar');
+      bulkBar.classList.toggle('visible', selectedNorms.size > 0);
+      document.getElementById('selectedCount').textContent = `${selectedNorms.size} selected`;
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      for (const row of pageRows) {
+        const tr = document.createElement('tr');
+
+        const tdCheck = document.createElement('td');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = selectedNorms.has(rowKey(row));
+        cb.onchange = () => {
+          if (cb.checked) selectedNorms.add(rowKey(row));
+          else selectedNorms.delete(rowKey(row));
+          render();
+        };
+        tdCheck.appendChild(cb);
+        tr.appendChild(tdCheck);
+
+        const tdTerm = document.createElement('td');
+        tdTerm.innerHTML = `<div class="term-name"></div><div class="term-sub"></div>`;
+        tdTerm.querySelector('.term-name').textContent = row.term;
+        tdTerm.querySelector('.term-sub').textContent = row.sample_raw_tags && row.sample_raw_tags !== row.term
+          ? `raw: ${row.sample_raw_tags}` : row.normalized;
+        const exBtn = document.createElement('button');
+        exBtn.className = 'btn-ex';
+        exBtn.textContent = expandedNorms.has(rowKey(row)) ? 'Hide Puzzles ▲' : `Puzzles (${row.puzzle_count}) ▼`;
+        exBtn.onclick = () => toggleExamples(row);
+        tdTerm.appendChild(exBtn);
+
+        const renBtn = document.createElement('button');
+        renBtn.className = 'btn-ex';
+        renBtn.style.marginLeft = '6px';
+        renBtn.textContent = 'Rename';
+        renBtn.title = 'Rename canonical term (moves old name to aliases)';
+        renBtn.onclick = () => renameCanonicalTerm(row);
+        tdTerm.appendChild(renBtn);
+
+        const aliasChoices = (row.aliases || '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
+        if (aliasChoices.length > 0) {
+          const swapSelect = document.createElement('select');
+          swapSelect.className = 'btn-ex';
+          swapSelect.style.marginLeft = '6px';
+          swapSelect.style.padding = '2px 6px';
+          swapSelect.title = 'Swap canonical term with an alias';
+          const defOpt = document.createElement('option');
+          defOpt.value = '';
+          defOpt.textContent = 'Swap alias…';
+          swapSelect.appendChild(defOpt);
+          for (const al of aliasChoices) {
+            const opt = document.createElement('option');
+            opt.value = al;
+            opt.textContent = al;
+            swapSelect.appendChild(opt);
+          }
+          swapSelect.onchange = () => {
+            if (swapSelect.value) applyCanonicalRename(row, swapSelect.value);
+          };
+          tdTerm.appendChild(swapSelect);
+        }
+        tr.appendChild(tdTerm);
+
+        const tdStats = document.createElement('td');
+        tdStats.innerHTML = `<strong>${row.puzzle_hunt_count}</strong> hunts (${Math.round(row.puzzle_hunt_pct * 100)}%)<div class="term-sub">${row.puzzle_count} puzzles</div>`;
+        tr.appendChild(tdStats);
+
+        const tdStatus = document.createElement('td');
+        tdStatus.innerHTML = `<span class="badge badge-${row.status}">${row.status}</span>`;
+        tr.appendChild(tdStatus);
+
+        const tdPath = document.createElement('td');
+        const pathSelect = document.createElement('select');
+        pathSelect.className = 'path-input';
+        const allPaths = getAllPaths();
+        const currentPath = row.category_path || 'Uncategorized';
+        if (currentPath !== 'Uncategorized' && !allPaths.includes(currentPath)) {
+          allPaths.unshift(currentPath);
+        }
+        const optUncat = document.createElement('option');
+        optUncat.value = 'Uncategorized';
+        optUncat.textContent = 'Uncategorized';
+        pathSelect.appendChild(optUncat);
+        for (const p of allPaths) {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          pathSelect.appendChild(opt);
+        }
+        const optNew = document.createElement('option');
+        optNew.value = '__NEW__';
+        optNew.textContent = '+ New category path...';
+        pathSelect.appendChild(optNew);
+        pathSelect.value = currentPath;
+        pathSelect.onchange = () => {
+          if (pathSelect.value === '__NEW__') {
+            const custom = prompt('Enter new category path (e.g. Arts > Theater):');
+            if (custom && custom.trim()) {
+              const formatted = custom.split('>').map(s => s.trim()).filter(Boolean).join(' > ');
+              if (formatted) {
+                customPaths.add(formatted);
+                setTermPath(row, formatted);
+                render();
+                return;
+              }
+            }
+            pathSelect.value = currentPath;
+            return;
+          }
+          setTermPath(row, pathSelect.value);
+          render();
+        };
+        tdPath.appendChild(pathSelect);
+        tr.appendChild(tdPath);
+
+        const tdAlias = document.createElement('td');
+        const aliasInput = document.createElement('input');
+        aliasInput.className = 'alias-input';
+        aliasInput.value = (row.aliases || '').replace(/;\s*/g, ', ');
+        aliasInput.placeholder = 'alias1, alias2';
+        aliasInput.onchange = () => setTermAliases(row, aliasInput.value);
+        tdAlias.appendChild(aliasInput);
+        tr.appendChild(tdAlias);
+
+        const tdAct = document.createElement('td');
+        tdAct.style.whiteSpace = 'nowrap';
+        tdAct.innerHTML = `
+          <button class="btn-noise" title="Move to structural_noise">Noise</button>
+          <button class="btn-base" title="Move to baseline_primitives">Baseline</button>
+          <button class="btn-unobs" title="Move to unobservable_at_release">Unobs</button>
+          <button class="btn-nonint" title="Move to non_interest_attributes">Non-Int</button>
+          <button class="btn-block" title="Move to blocklist">Block</button>
+          <button class="btn-inc" title="Restore to included">Include</button>
+        `;
+        const [bNoise, bBase, bUnobs, bNonInt, bBlock, bInc] = tdAct.querySelectorAll('button');
+        bNoise.onclick = () => setTermStatus(row.normalized, 'structural_noise');
+        bBase.onclick = () => setTermStatus(row.normalized, 'baseline_primitive');
+        bUnobs.onclick = () => setTermStatus(row.normalized, 'unobservable_at_release');
+        bNonInt.onclick = () => setTermStatus(row.normalized, 'non_interest_attributes');
+        bBlock.onclick = () => setTermStatus(row.normalized, 'blocklist');
+        bInc.onclick = () => setTermStatus(row.normalized, 'included');
+        tr.appendChild(tdAct);
+
+        tbody.appendChild(tr);
+
+        if (expandedNorms.has(rowKey(row))) {
+          const exTr = document.createElement('tr');
+          exTr.className = 'examples-row';
+          const exTd = document.createElement('td');
+          exTd.colSpan = 7;
+          const items = examplesCache.get(rowKey(row));
+          if (items === null) {
+            exTd.textContent = 'Loading puzzle links...';
+          } else if (!items || items.length === 0) {
+            exTd.textContent = 'No matching puzzles found.';
+          } else {
+            const list = document.createElement('div');
+            list.className = 'examples-list';
+            for (const ex of items) {
+              const div = document.createElement('div');
+              div.className = 'example-item';
+              const title = document.createElement('span');
+              title.textContent = `${ex.hunt_name} — ${ex.puzzle_title}`;
+              div.appendChild(title);
+              if (ex.source_url) {
+                const aPuz = document.createElement('a');
+                aPuz.href = ex.source_url;
+                aPuz.target = '_blank';
+                aPuz.rel = 'noopener';
+                aPuz.textContent = '[Puzzle]';
+                div.appendChild(aPuz);
+              }
+              if (ex.solution_url) {
+                const aSol = document.createElement('a');
+                aSol.href = ex.solution_url;
+                aSol.target = '_blank';
+                aSol.rel = 'noopener';
+                aSol.textContent = '[Solution]';
+                div.appendChild(aSol);
+              }
+              if (ex.devjoe_url) {
+                const aDj = document.createElement('a');
+                aDj.href = ex.devjoe_url;
+                aDj.target = '_blank';
+                aDj.rel = 'noopener';
+                aDj.textContent = '[DevJoe]';
+                div.appendChild(aDj);
+              }
+              list.appendChild(div);
+            }
+            exTd.appendChild(list);
+          }
+          exTr.appendChild(exTd);
+          tbody.appendChild(exTr);
+        }
+      }
+
+      document.getElementById('selectPageCheckbox').checked =
+        pageRows.length > 0 && pageRows.every(r => selectedNorms.has(rowKey(r)));
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      state = await res.json();
+      refreshDatalist();
+      refreshView();
+    }
+
+    async function saveAndRebuild() {
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        const res = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ taxonomy: state.taxonomy }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Save failed');
+        state = data;
+        dirty = false;
+        document.getElementById('dirtyIndicator').style.display = 'none';
+        refreshDatalist();
+        refreshView();
+        const s = data.build_summary || {};
+        showToast(`Saved & rebuilt: ${s.included_dingwords} dingwords, ${s.filtered_out} filtered`);
+      } catch (err) {
+        alert('Error saving: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save & Rebuild Corpus';
+      }
+    }
+
+    document.getElementById('manageCatsBtn').onclick = openCatModal;
+    document.getElementById('saveBtn').onclick = saveAndRebuild;
+    document.getElementById('refreshViewBtn').onclick = refreshView;
+    document.getElementById('searchInput').oninput = () => { currentPage = 1; refreshView(); };
+    document.getElementById('minHuntsSelect').onchange = () => { currentPage = 1; refreshView(); };
+    document.getElementById('sortSelect').onchange = () => { currentPage = 1; refreshView(); };
+    document.getElementById('prevPageTop').onclick = () => { if (currentPage > 1) { currentPage--; render(); } };
+    document.getElementById('nextPageTop').onclick = () => { currentPage++; render(); };
+    document.getElementById('prevPageBottom').onclick = () => { if (currentPage > 1) { currentPage--; render(); } };
+    document.getElementById('nextPageBottom').onclick = () => { currentPage++; render(); };
+    document.getElementById('selectPageCheckbox').onchange = (e) => {
+      const rows = frozenRows || getFilteredRows();
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageRows = rows.slice(start, start + PAGE_SIZE);
+      for (const r of pageRows) {
+        if (e.target.checked) selectedNorms.add(rowKey(r));
+        else selectedNorms.delete(rowKey(r));
+      }
+      render();
+    };
+
+    loadState();
+  </script>
+</body>
+</html>

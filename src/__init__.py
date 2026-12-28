@@ -1,0 +1,1 @@
+"""dingword-corpus package."""
